@@ -1,57 +1,102 @@
-# AI Chatbot with OpenAI's GPT-3
+# Voice-GPT — An early experiment in conversational voice AI
 
-This is a Python program that allows users to interact with an AI chatbot using voice commands. The chatbot is powered by OpenAI's GPT-3 language model and uses speech recognition and text-to-speech technologies to facilitate conversations with the user. 
+Originally built in March 2023, Voice-GPT explores how speech recognition, large language models and speech synthesis can be combined into a simple conversational interface.
 
-## Requirements
-- OpenAI API key
-- Python 3.x
-- `openai`, `pyttsx3`, `speech_recognition`, and `pyaudio` Python packages
+Lightly refreshed in December 2026 to maintain compatibility with modern libraries while preserving the original experimental concept.
+
+![Voice-GPT interface in its idle state](docs/screenshot.png)
+
+*The interface as generated from the running app (idle state, rendered in a dark-mode browser).*
+
+## Historical context
+
+The first version was written in the early days of generative AI APIs. It used the legacy `openai.Completion` API with `text-davinci-003`, recorded audio from the server's microphone via PyAudio, and spoke answers through the local system voice. The 2026 refresh keeps that pipeline and replaces the parts that no longer work:
+
+- The deprecated Completions call was migrated to the current OpenAI Python SDK (Responses API), and the model is now configurable.
+- The Gradio UI was updated to the current major version (6.x) and now records from the browser microphone instead of PyAudio.
+- Spoken replies are played back in the browser instead of through the server's speakers.
+- The previously hardcoded API key was replaced by an environment variable.
+
+## Features
+
+- Record a voice message in the browser microphone widget.
+- Speech-to-text via the free Google web speech endpoint (through `SpeechRecognition`).
+- Replies from a configurable OpenAI model, with the full conversation sent as context on every turn.
+- Spoken replies via the local system voice (`pyttsx3`), played back in the browser.
+- Text conversation history and a button to clear it.
+- Basic error handling for a missing API key, failed speech recognition, failed API requests and failed text-to-speech.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Browser microphone] --> B[Gradio UI]
+    B --> C[SpeechRecognition<br/>Google web speech]
+    C --> D[OpenAI Responses API]
+    D --> E[pyttsx3<br/>local system voice]
+    E --> B
+```
+
+## Technology stack
+
+| Purpose | Library |
+| --- | --- |
+| UI | [Gradio](https://www.gradio.app/) 6 |
+| Language model | [OpenAI Python SDK](https://github.com/openai/openai-python) (Responses API) |
+| Speech recognition | [SpeechRecognition](https://pypi.org/project/SpeechRecognition/) |
+| Text-to-speech | [pyttsx3](https://pypi.org/project/pyttsx3/) |
+| Configuration | [python-dotenv](https://pypi.org/project/python-dotenv/) |
 
 ## Installation
-1. Clone or download the repository to your local machine
-2. Install the required Python packages using pip or conda
-3. Set your OpenAI API key as an environment variable with the name `OPENAI_API_KEY`
+
+Requires Python 3.10 or newer (tested with 3.12).
+
+```bash
+git clone https://github.com/letipos/Voice-GPT.git
+cd Voice-GPT
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Additional system packages:
+
+- **macOS:** `ffmpeg` (`brew install ffmpeg`). `pyttsx3` writes AIFF on macOS, which Gradio converts to WAV for the browser.
+- **Linux:** `espeak-ng` for `pyttsx3` (for example `sudo apt install espeak-ng`).
+- **Windows:** no additional packages expected; not tested.
+
+## Configuration
+
+Copy the example file and add your own OpenAI API key:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | yes | Your OpenAI API key. |
+| `OPENAI_MODEL` | no | Model used for replies. Defaults to `gpt-6-luna`; any model available to your account can be used. |
+
+`.env` is git-ignored. Never commit real keys.
 
 ## Usage
-1. Run the `main()` function in the `chatbot.py` file
-2. The program will prompt the user to say "Hey" to start recording their question
-3. Once the user says "Hey", they can ask their question
-4. The program will record the user's question, transcribe it into text, generate a response using GPT-3, and then read the response back to the user using text-to-speech technology
-5. The conversation will continue until the user stops the program
 
-## Acknowledgements
-This program was developed with the help of OpenAI's GPT-3 language model, the `pyttsx3` text-to-speech library, and the `speech_recognition` and `pyaudio` speech recognition libraries.
+```bash
+python chatbot.py
+```
 
-# ChatGPT Voice Bot with OpenAI and Gradio
+Open the printed local URL (by default `http://127.0.0.1:7860`), allow microphone access, click **Record**, speak, and click **Stop**. The transcribed message and the model's answer appear in the conversation, and the answer is played back automatically. Use **Clear conversation** to start over.
 
-This project implements a voice-based chatbot using OpenAI's GPT-3 API and Gradio's user interface. The chatbot is capable of recognizing and transcribing voice inputs, generating responses to those inputs using GPT-3, and delivering those responses through a text-based user interface.
+## Known limitations
 
-## Requirements
-- OpenAI API key
-- Python 3.x
-- `openai`, `gradio`, `pyttsx3`, `speech_recognition`, and `pyaudio` Python packages
-
-## Usage
-
-To get started with this project, follow these steps:
-
-1. Clone the repository to your local machine using `git clone https://github.com/YOUR-USERNAME/YOUR-REPOSITORY`.
-2. Install the required dependencies by running `pip install -r requirements.txt`.
-3. Set your OpenAI API key by adding `export OPENAI_API_KEY=yourkeyhere` to your environment variables, replacing "yourkeyhere" with your actual OpenAI API key.
-4. Run the application by running `python app.py`.
-5. Open the application in your web browser by navigating to `http://localhost:7860`.
-
-## Usage
-
-Once the application is running, you can use it to have a conversation with the chatbot. Follow these steps to start a conversation:
-
-1. Click the "Record audio" button to begin recording your voice input.
-2. Speak your message into the microphone.
-3. Click the "Stop recording" button to stop recording your voice input.
-4. Wait for the chatbot to generate a response.
-
-You can clear the chat history at any time by clicking the "Clear" button.
+- **Privacy:** recorded audio is sent to Google's web speech endpoint for transcription, and the conversation text is sent to OpenAI. Do not use it for sensitive content.
+- The Google web speech endpoint is an unofficial, keyless service with no availability guarantee, and recognition is hard-coded to English.
+- The system voice quality depends on the operating system, and the app is local only (it binds to `127.0.0.1`).
+- Replies are generated after the full recording ends; there is no streaming or interruption.
+- The conversation lives only in the browser session and is not persisted.
+- No automated test suite and no authentication — this is an experiment, not a production application.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+[MIT](LICENSE)

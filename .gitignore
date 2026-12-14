@@ -1,2 +1,21 @@
-*.wav
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
 *config.ini
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Audio and Gradio artifacts
+*.wav
+*.aiff
+.gradio/
+flagged/
+
+# Editor / tooling
+.bob/
+.DS_Store
